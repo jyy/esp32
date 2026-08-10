@@ -152,9 +152,15 @@ void ble_scan_task(void *pvParameters) {
             }
             vTaskDelay(pdMS_TO_TICKS(1000));
         } else {
-            pBLEScan->start(3, false);
-            pBLEScan->clearResults();
-            vTaskDelay(pdMS_TO_TICKS(2000));
+            if (!isScreenOff) {
+                // When screen is awake, scan 3s to quickly get data
+                pBLEScan->start(3, false);
+                pBLEScan->clearResults();
+                vTaskDelay(pdMS_TO_TICKS(1000)); 
+            } else {
+                // When screen is off, suspend BLE entirely to save maximum battery
+                vTaskDelay(pdMS_TO_TICKS(1000));
+            }
         }
     }
 }
@@ -328,6 +334,12 @@ void loop() {
                     Serial.println("Screen ON (Wakeup)");
                     Lcd_SetBacklight(100);
                     isScreenOff = false;
+                    
+                    // Reset UI to indicate we are fetching fresh data
+                    currentMoisture = -1; 
+                    lv_label_set_text(label_status, "Fetching data...");
+                    lv_obj_set_style_text_color(label_status, lv_color_hex(0xFFFFFF), 0);
+                    lv_label_set_text(label_moist, "Moisture: --%");
                 }
             }
             bsp_lvgl_unlock();
